@@ -31,8 +31,75 @@ fun server() = embeddedServer(Netty, port = 80, host = "0.0.0.0", module = {
     }
 
     routing {
-        database  // Заглушка на время работы с sq-файлом. Уберите эту строку при создании API сервера
-        // Ваши функции серверного API будут находиться здесь:
+        get("users") {
+            val users = database.userQueries.select().executeAsList()
+            call.respond(users)
+        }
 
+        post("login") {
+            val params = call.parameters
+            val login = params["login"]
+            val password = params["password"]
+            runCatching {
+                val user = database.userQueries.login(
+                    UUID.randomUUID().toString(), login!!, password!!
+                ).executeAsOne()
+
+                if (user.password != password) {
+                    if (user.count < 2) {
+                        database.userQueries.count(login)
+                        call.respond(HttpStatusCode.Forbidden)
+                    }
+                    else {
+                        database.userQueries.block(login)
+                        call.respond(HttpStatusCode.Unauthorized)
+                    }
+                }
+                else if (user.token == null)
+                    call.respond(HttpStatusCode.Unauthorized)
+                else
+                    call.respond(user)
+            }.onFailure {
+                call.respond(HttpStatusCode.Forbidden)
+            }
+        }
+        put("insert") {
+            val login = call.parameters["login"]!!
+            runCatching {
+                database.userQueries.insert(login, login)
+                call.respond(HttpStatusCode.OK)
+            }.onFailure {
+                call.respond(HttpStatusCode.Forbidden)
+            }
+
+
+        }
+
+        patch("update") {
+            val oldLogin = call.parameters["login"] ?: return@patch call.respond(HttpStatusCode.BadRequest)
+            val updatedUser = call.receive<User>()
+
+            val changed = database.userQueries.update(
+                updatedUser.login,
+                updatedUser.password,
+                updatedUser.admin,
+                oldLogin,
+            )
+
+            if(changed.value == 1L)
+                call.respond(HttpStatusCode.OK)
+            else
+                call.respond(HttpStatusCode.Forbidden)
+        }
+
+        delete("delete") {
+            val login = call.parameters["login"]!!
+            val deleted = database.userQueries.delete(login).value
+
+            if (deleted == 1L)
+                call.respond(HttpStatusCode.OK)
+            else
+                call.respond(HttpStatusCode.Forbidden)
+        }
     }
 })

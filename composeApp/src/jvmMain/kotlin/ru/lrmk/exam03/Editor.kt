@@ -1,7 +1,10 @@
 package ru.lrmk.exam03
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,11 +41,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import ru.lrmk.exam03.database.User
 import java.time.LocalDate
 
 @Composable
 fun Editor(client: Client) {
-    // В отдельную функцию вынесите администраторскую таблицу для редактирования пользователей
+    val users by produceState(mutableListOf()) {
+        value = client.users().toMutableList()
+    }
+
+    Column (modifier = Modifier
+        .fillMaxSize()
+        .padding(28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center)
+    {
+        Text("Вы успешно авторизовались", fontSize = 20.sp)
+        Text("Редактор пользователей", fontSize = 16.sp)
+    }
 }

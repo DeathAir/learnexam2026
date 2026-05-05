@@ -35,7 +35,7 @@ fun main() = application {
         MaterialTheme {
             Column {
                 Surface(Modifier.fillMaxWidth().weight(1f), color = Color.White) {
-                    Application()
+                    AppScreen()
                 }
                 Tests { Client() }
             }
