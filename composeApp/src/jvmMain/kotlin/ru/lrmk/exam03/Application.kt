@@ -37,21 +37,48 @@ fun AppScreen(){
     var isLoggedIn by remember { mutableStateOf(false) }
     val client = remember { Client() }
     var user: User? by remember { mutableStateOf(null) }
+    var showEditor by remember { mutableStateOf(false) }
 
-    if (isLoggedIn) user?.let {
-        Changepassword(
-            it, client,
-            onLogout = { isLoggedIn = false },
-            onClick = { Editor(client) }
-        )
-    }
-    else {
-        Application(
-            onLoginSuccess = {
-                user = it
-                isLoggedIn = true
-            }
-        )
+//    if (isLoggedIn) user?.let {
+//        Changepassword(
+//            it, client,
+//            onLogout = { isLoggedIn = false },
+//        )
+//    }
+//    else {
+//        Application(
+//            onLoginSuccess = {
+//                user = it
+//                isLoggedIn = true
+//            }
+//        )
+//    }
+
+    when {
+        showEditor -> {
+            Editor(client)
+        }
+        isLoggedIn && user != null -> {
+            Changepassword(
+                user = user!!,
+                client = client,
+                onLogout = { updatedUser ->
+                    user = updatedUser
+                    isLoggedIn = false
+                },
+                onAdminSuccess = {
+                    showEditor = true
+                }
+            )
+        }
+        else -> {
+            Application(
+                onLoginSuccess = { loggedInUser ->
+                    user = loggedInUser
+                    isLoggedIn = true
+                }
+            )
+        }
     }
 
 
@@ -128,10 +155,12 @@ fun Application(onLoginSuccess: (User) -> Unit) {
 }
 
 @Composable
-fun Changepassword(user: User,
-                   client: Client,
-                   onLogout: (User) -> Unit,
-                   onClick: (Unit) -> Unit,
+fun Changepassword(
+    user: User,
+    client: Client,
+    onLogout: (User) -> Unit,
+    onAdminSuccess: () -> Unit
+
 ) {
     val scope = rememberCoroutineScope()
     var password by remember { mutableStateOf("")}
@@ -209,7 +238,11 @@ fun Changepassword(user: User,
                 val updated = client.update(user = new)
                 when (updated.status.value) {
                     200 -> {
-                        onClick
+                        if (user.admin == 1L) {
+                            onAdminSuccess()
+                        } else {
+                            onLogout(new)
+                        }
                     }
                     401 -> error = "Вы заблокированы. Обратитесь к администратору"
                     403 -> error = "Вы ввели неверный логин или пароль. Пожалуйста, проверьте ещё раз введенные данные"
